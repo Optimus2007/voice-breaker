@@ -16,14 +16,13 @@ How to resume: read this file and `git log`, then carry on from "Next".
 - Package scaffold. `clients.py` is the only path to the APIs: cached, capped,
   retried, and logged to `data/ledger.sqlite`.
 - Smoke test passed on 25 Dec: all four products returned 200, no warnings.
-  Balance before it: 1100 credits.
 
 ## Next
 
-1. **Checkpoint, waiting:** the balance after the smoke test.
-2. Run `scripts/budget.py --before 1100 --after Y` to get the TTS price.
-3. Propose the project budget, wait for approval, set the caps in `.env`.
-4. Phase 2 step 1 (`normalize.py`) and step 2 (the oracle).
+1. **Checkpoint, waiting:** approval of the project budget (1,600 TTS calls,
+   6,000 in total). Then set the caps in `.env`.
+2. Re-check the TTS price against the credit balance after the pilot.
+3. Phase 2 step 1 (`normalize.py`) and step 2 (the oracle).
 
 ## Calls so far
 
@@ -39,7 +38,8 @@ TTS 1, total 4.
 - A deliberate repeat of the same text uses a `take` number, which is part of the
   cache key. That is how the 3 syntheses per failure get different audio.
 - Published prices (excluding GST): Saaras ₹0.49 a minute, Prism ₹4 per 1M input
-  tokens, 105B ₹10 in and ₹25 out per 1M tokens. The TTS price is measured.
+  tokens, 105B ₹10 in and ₹25 out per 1M tokens. The TTS price is
+  measured and kept only in the local ledger, because it is not public.
 
 ## To handle later
 
