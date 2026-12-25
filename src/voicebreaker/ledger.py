@@ -70,28 +70,30 @@ class Usage:
     output_tokens: int = 0
 
 
-def _create_database(path: Path) -> None:
-    """Build the database in a temporary folder, then copy it into place.
+def create_database(path: Path, schema: str) -> None:
+    """Create the tables, building a new file in a temporary folder first.
 
     On ExFAT an empty file changes its inode at the first write, and SQLite then
     refuses to write because the file looks as if it was replaced.
     """
+    if path.exists() and path.stat().st_size > 0:
+        with closing(sqlite3.connect(path)) as db, db:
+            db.executescript(schema)
+        return
     with tempfile.TemporaryDirectory() as folder:
         temporary = Path(folder) / "new.sqlite"
         with closing(sqlite3.connect(temporary)) as db, db:
-            db.executescript(SCHEMA)
+            db.executescript(schema)
         write_atomic(path, temporary.read_bytes())
 
 
 class Ledger:
     def __init__(self, path: Path, max_tts_calls: int, max_total_calls: int) -> None:
         self.path = path
-        if not path.exists() or path.stat().st_size == 0:
-            _create_database(path)
+        create_database(path, SCHEMA)
         self.max_tts_calls = max_tts_calls
         self.max_total_calls = max_total_calls
         with closing(self._connect()) as db, db:
-            db.executescript(SCHEMA)
             db.executemany("INSERT OR IGNORE INTO prices VALUES (?, ?, ?, ?)", PUBLISHED_PRICES)
 
     def _connect(self) -> sqlite3.Connection:

@@ -8,11 +8,9 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import io
 import json
 import random
 import time
-import wave
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -22,6 +20,7 @@ import httpx
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
+from .audio import join_wavs, split_wav, wav_seconds
 from .cache import ResponseCache, request_hash
 from .cases import text_problems
 from .config import Settings
@@ -31,7 +30,7 @@ RETRY_STATUSES = (429, 503, 504)
 MAX_ATTEMPTS = 5
 MAX_WAIT_S = 60.0
 TIMEOUT_S = 90
-SAARAS_MAX_SECONDS = 30.0
+SAARAS_MAX_SECONDS = 29.5  # the API limit is 30
 
 SAARAS_MODEL = "saaras:v4"
 PRISM_MODEL = "sarvam-prism"
@@ -55,29 +54,6 @@ class CallResult:
     latency_s: float = 0.0
     cached: bool = False
     audio_path: Path | None = None
-
-
-def wav_seconds(audio: bytes) -> float:
-    with wave.open(io.BytesIO(audio)) as clip:
-        # Count real bytes: a streamed WAV header can hold a wrong length.
-        frames = len(clip.readframes(clip.getnframes())) / (
-            clip.getsampwidth() * clip.getnchannels()
-        )
-        return frames / clip.getframerate()
-
-
-def join_wavs(chunks: list[bytes]) -> bytes:
-    """Join WAV chunks of one response into a single file."""
-    if len(chunks) == 1:
-        return chunks[0]
-    out = io.BytesIO()
-    with wave.open(out, "wb") as joined:
-        for i, chunk in enumerate(chunks):
-            with wave.open(io.BytesIO(chunk)) as part:
-                if i == 0:
-                    joined.setparams(part.getparams())
-                joined.writeframes(part.readframes(part.getnframes()))
-    return out.getvalue()
 
 
 def retry_wait(headers: dict[str, str] | None, attempt: int) -> float:
@@ -213,11 +189,12 @@ class SarvamGateway:
 
     def transcribe(
         self, audio_path: Path, language_code: str, mode: str = "verbatim"
-    ) -> CallResult:
-        audio = audio_path.read_bytes()
-        seconds = wav_seconds(audio)
-        if seconds > SAARAS_MAX_SECONDS:
-            raise ValueError(f"clip is {seconds:.1f} s; the limit is {SAARAS_MAX_SECONDS:.0f} s")
+    ) -> list[CallResult]:
+        """Transcribe a clip with Saaras. Clips over 30 s are cut at a pause first."""
+        parts = split_wav(audio_path.read_bytes(), SAARAS_MAX_SECONDS)
+        return [self._transcribe_part(part, language_code, mode) for part in parts]
+
+    def _transcribe_part(self, audio: bytes, language_code: str, mode: str) -> CallResult:
         params = {"model": SAARAS_MODEL, "mode": mode, "language_code": language_code}
         return self._call(
             SAARAS,
@@ -226,7 +203,7 @@ class SarvamGateway:
             lambda opts: self.sdk.speech_to_text.with_raw_response.transcribe(
                 file=("clip.wav", audio, "audio/wav"), **params, request_options=opts
             ),
-            lambda _payload, _audio: Usage(seconds=seconds),
+            lambda _payload, _audio: Usage(seconds=wav_seconds(audio)),
         )
 
     def decide(self, state: Any, questions: dict[str, dict[str, Any]]) -> CallResult:

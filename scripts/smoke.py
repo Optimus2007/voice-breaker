@@ -8,8 +8,9 @@ from __future__ import annotations
 import shutil
 import sys
 
+from voicebreaker.audio import wav_seconds
 from voicebreaker.cases import strip_tags
-from voicebreaker.clients import CallFailed, CallResult, SarvamGateway, wav_seconds
+from voicebreaker.clients import CallFailed, CallResult, SarvamGateway
 from voicebreaker.config import ConfigError, load_settings
 
 # Long enough for the cost to show up clearly in the credit balance.
@@ -42,7 +43,7 @@ def main() -> int:
     seconds = wav_seconds(clip.audio_path.read_bytes())
     show("Text to speech", clip, f"{len(TEXT)} characters, {seconds:.1f} s, saved to {out}")
 
-    heard = gateway.transcribe(clip.audio_path, "hi-IN")
+    heard = gateway.transcribe(clip.audio_path, "hi-IN")[0]
     transcript = heard.payload["transcript"]
     show("Saaras", heard, f"transcript: {transcript}")
 

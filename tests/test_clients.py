@@ -10,7 +10,7 @@ import httpx
 import pytest
 from sarvamai.core.api_error import ApiError
 
-from voicebreaker.clients import CallFailed, SarvamGateway, join_wavs, retry_wait, wav_seconds
+from voicebreaker.clients import CallFailed, SarvamGateway, retry_wait
 from voicebreaker.config import Settings
 from voicebreaker.ledger import TTS, BudgetExceeded
 
@@ -111,18 +111,6 @@ def test_secrets_are_hidden_in_errors_and_repr(tmp_path: Path) -> None:
     assert "secret" not in str(caught.value)
     shown = repr(gateway.settings)
     assert "secret-key" not in shown and "secret-model" not in shown
-
-
-def test_long_clips_are_not_sent_to_saaras(tmp_path: Path) -> None:
-    gateway, _, _ = make(tmp_path, [], seconds=31)
-    clip = gateway.tts("hello", "en-IN", "v")
-    assert clip.audio_path
-    with pytest.raises(ValueError, match="31.0 s"):
-        gateway.transcribe(clip.audio_path, "en-IN")
-
-
-def test_wav_helpers() -> None:
-    assert wav_seconds(join_wavs([wav(1.0), wav(0.5)])) == pytest.approx(1.5)
 
 
 def test_backoff_grows_and_is_capped() -> None:

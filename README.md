@@ -7,6 +7,9 @@ Work in progress. See [PROGRESS.md](PROGRESS.md).
 
 ## Setup
 
+Needs [uv](https://docs.astral.sh/uv/) and a Mac with Apple silicon, because the local
+speech recogniser runs on MLX.
+
 ```bash
 uv sync
 cp .env.example .env   # then fill in the key and the model ID
