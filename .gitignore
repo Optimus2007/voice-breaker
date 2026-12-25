@@ -2,6 +2,9 @@
 .env
 .confidential-patterns
 
+# Local working notes
+PROGRESS.md
+
 # Python
 .venv
 .venv/

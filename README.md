@@ -3,7 +3,7 @@
 A stress-tester that searches for inputs where Sarvam's latest TTS model fails,
 then shrinks each failure to the shortest text that still breaks it.
 
-Work in progress. See [PROGRESS.md](PROGRESS.md).
+Status: day 1 done, oracle pipeline working, search coming next.
 
 ## Setup
 
