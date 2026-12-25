@@ -1,0 +1,23 @@
+# Secrets and local-only settings
+.env
+.confidential-patterns
+
+# Python
+.venv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Generated audio, API cache and local databases
+data/audio/
+data/cache/
+data/*.sqlite
+data/*.sqlite-journal
+
+# macOS
+.DS_Store
+._*
