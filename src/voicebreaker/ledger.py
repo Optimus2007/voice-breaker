@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import tempfile
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+
+from .cache import write_atomic
 
 TTS = "tts"
 SAARAS = "saaras"
@@ -67,10 +70,24 @@ class Usage:
     output_tokens: int = 0
 
 
+def _create_database(path: Path) -> None:
+    """Build the database in a temporary folder, then copy it into place.
+
+    On ExFAT an empty file changes its inode at the first write, and SQLite then
+    refuses to write because the file looks as if it was replaced.
+    """
+    with tempfile.TemporaryDirectory() as folder:
+        temporary = Path(folder) / "new.sqlite"
+        with closing(sqlite3.connect(temporary)) as db, db:
+            db.executescript(SCHEMA)
+        write_atomic(path, temporary.read_bytes())
+
+
 class Ledger:
     def __init__(self, path: Path, max_tts_calls: int, max_total_calls: int) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
+        if not path.exists() or path.stat().st_size == 0:
+            _create_database(path)
         self.max_tts_calls = max_tts_calls
         self.max_total_calls = max_total_calls
         with closing(self._connect()) as db, db:

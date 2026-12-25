@@ -15,18 +15,19 @@ How to resume: read this file and `git log`, then carry on from "Next".
 - Repo, `.gitignore`, `scripts/check_secrets.sh` and local git hooks.
 - Package scaffold. `clients.py` is the only path to the APIs: cached, capped,
   retried, and logged to `data/ledger.sqlite`.
-- `scripts/smoke.py` and `scripts/budget.py` written, not run yet.
+- Smoke test passed on 25 Dec: all four products returned 200, no warnings.
+  Balance before it: 1100 credits.
 
 ## Next
 
-1. **Checkpoint:** fill in `.env`, note the credit balance, then run `scripts/smoke.py`.
-2. Note the new balance and run `scripts/budget.py --before X --after Y`.
+1. **Checkpoint, waiting:** the balance after the smoke test.
+2. Run `scripts/budget.py --before 1100 --after Y` to get the TTS price.
 3. Propose the project budget, wait for approval, set the caps in `.env`.
 4. Phase 2 step 1 (`normalize.py`) and step 2 (the oracle).
 
 ## Calls so far
 
-TTS 0, total 0.
+TTS 1, total 4.
 
 ## Decisions
 
@@ -47,7 +48,12 @@ TTS 0, total 0.
 - Saaras `codemix` writes numbers as digits and `verbatim` writes them as words.
   `normalize.py` has to treat both forms as equal.
 
+- `verbatim` writes English words in Devanagari (order became ऑर्डर), so Hinglish
+  needs `codemix`, or script-insensitive comparison.
+
 ## Local setup notes
 
 - The project drive is ExFAT. `.venv` is a link to a virtualenv on the internal
   disk, git's automatic gc is off, and `._*` files are ignored.
+- SQLite cannot write to a new empty file on ExFAT, so the ledger builds its
+  database in a temporary folder and copies it into place.
